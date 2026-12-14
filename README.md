@@ -4,6 +4,10 @@ A small reinforcement learning project that trains a REINFORCE policy to solve g
 
 The focus is intentionally educational: the implementation keeps the algorithm visible instead of hiding it behind a larger RL framework.
 
+## Live Demo
+
+[Try the REINFORCE Maze Lab in your browser](https://reinforce-maze-lab.vercel.app/). Draw or generate a 14 × 14 maze, train the agent, and watch its return improve over time. Training runs locally in your browser, with no installation or sign-in required.
+
 ## What It Does
 
 - Trains a policy-gradient agent with REINFORCE.
