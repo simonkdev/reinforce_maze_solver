@@ -70,6 +70,31 @@
           <dt>Best return</dt><dd id="best">–</dd>
           <dt>Route / shortest</dt><dd id="path">–</dd>
         </dl>
+        <figure class="return-chart" id="return-chart" aria-labelledby="return-heading">
+          <h3 id="return-heading">Return by epoch</h3>
+          <p class="return-note">Average reward per episode</p>
+          <div class="return-plot">
+            <svg viewBox="0 0 280 131" role="img" aria-labelledby="return-heading return-description" focusable="false">
+              <desc id="return-description">No training data yet.</desc>
+              <defs><clipPath id="return-clip"><rect x="33" y="13" width="240" height="98" /></clipPath></defs>
+              <path class="return-grid" d="M37 18H269 M37 62H269 M37 106H269" />
+              <g class="return-scale" aria-hidden="true">
+                <text x="31" y="21" text-anchor="end" data-return-y></text>
+                <text x="31" y="65" text-anchor="end" data-return-y></text>
+                <text x="31" y="109" text-anchor="end" data-return-y></text>
+                <text x="37" y="124" text-anchor="start" data-return-first></text>
+                <text x="153" y="124" text-anchor="middle" data-return-axis></text>
+                <text x="269" y="124" text-anchor="end" data-return-last></text>
+              </g>
+              <g clip-path="url(#return-clip)">
+                <path class="return-line" data-return-line />
+                <circle class="return-point" data-return-point r="3" hidden />
+              </g>
+            </svg>
+            <p class="return-empty" data-return-empty>Run training to see the trend.</p>
+          </div>
+          <figcaption class="return-caption" data-return-summary hidden></figcaption>
+        </figure>
       </section>
     </div>
   </main>

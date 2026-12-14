@@ -6,10 +6,12 @@ import {
   paintFeedback, refreshFeedback, revealRoute, showTrainingTrace, solvedFeedback,
 } from './editor-motion.js';
 import { createRunStats } from './run-stats.js';
+import { createReturnChart } from './return-chart.js';
 
 const byId = (id) => document.getElementById(id);
 const form = byId('tools'), board = byId('board');
 const runStats = createRunStats(document.querySelector('.stats'));
+const returnChart = createReturnChart(byId('return-chart'));
 const controls = ['reset', 'random', 'train', 'brushes', 'options'].map(byId);
 const stop = byId('stop');
 const options = Object.fromEntries(['epochs', 'batch', 'limit', 'seed'].map((id) => [id, byId(id)]));
@@ -51,7 +53,7 @@ function setBusy(busy) {
 function currentEpochLimit() {
   return options.epochs.validity.valid ? options.epochs.valueAsNumber : 120;
 }
-function resetStats() { runStats.reset(currentEpochLimit()); }
+function resetStats() { runStats.reset(currentEpochLimit()); returnChart.reset(); }
 function renderProgress(row) {
   runStats.budget(row.epoch + 1, row.total_epochs);
   runStats.update(row, row.path_steps, row.shortest_path, row.path_success);
@@ -73,7 +75,7 @@ function queueProgress(active, row) {
   else active.progressTimer = setTimeout(render, wait);
 }
 
-function stopRun(label) {
+function stopRun(label, history) {
   if (!run) return;
   const returnFocus = document.activeElement === stop;
   clearTimeout(run.timer);
@@ -81,6 +83,7 @@ function stopRun(label) {
   clearTrainingTrace();
   runStats.settleBudget();
   runStats.stopClock();
+  returnChart.finish(history);
   run.worker.terminate();
   run = null;
   setBusy(false);
@@ -112,6 +115,7 @@ form.addEventListener('submit', (event) => {
   worker.onmessage = ({ data }) => {
     if (run?.id !== id || data.id !== id) return;
     if (data.type === 'progress') {
+      returnChart.record(data.progress);
       queueProgress(run, data.progress);
     } else if (data.type === 'complete') {
       const result = data.result;
@@ -120,7 +124,7 @@ form.addEventListener('submit', (event) => {
       runStats.update(result.final_eval, result.greedy.steps, result.shortest_path, result.greedy.success);
       renderBoard();
       if (result.greedy.success) revealRoute([...path].map((index) => cells[index]).filter((cell) => cell.dataset.value === '0'));
-      stopRun(result.greedy.success ? 'Solved' : 'Stopped');
+      stopRun(result.greedy.success ? 'Solved' : 'Stopped', result.history);
       if (result.greedy.success) solvedFeedback(runStats.status);
     } else if (data.type === 'error') stopRun(data.message);
     else if (data.type === 'cancelled') stopRun('Stopped');
