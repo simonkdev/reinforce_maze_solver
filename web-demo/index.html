@@ -8,7 +8,10 @@
 </head>
 <body>
   <main class="lab" aria-labelledby="title">
-    <h1 id="title">REINFORCE Maze Lab</h1>
+    <header class="page-heading">
+      <h1 id="title">REINFORCE Maze Lab</h1>
+      <p>Draw a maze and watch the agent learn to solve it.</p>
+    </header>
     <div class="workspace">
       <form class="tools" id="tools">
         <fieldset id="brushes">
@@ -31,20 +34,41 @@
           <button type="button" id="stop" disabled>Stop</button>
         </div>
       </form>
-      <section class="board-wrap" aria-label="Maze editor">
+      <section class="board-wrap" aria-labelledby="maze-heading">
+        <div class="section-line">
+          <h2 id="maze-heading">Maze</h2>
+          <span class="dimensions">14 × 14</span>
+        </div>
         <div class="board" id="board" role="group" aria-label="14 by 14 maze" aria-describedby="board-help"></div>
         <p id="board-help" class="sr-only">Select a brush and paint. With a keyboard, use the arrows to move and Enter or Space to paint. Start and End go on the border. While training, the faint marks show one sampled attempt. A bright outline shows the final route.</p>
       </section>
-      <section class="stats" aria-label="Training results">
-        <progress id="progress" max="100" value="0" aria-label="Training progress"></progress>
-        <dl>
-          <dt>Status</dt><dd id="status" role="status">Idle</dd>
-          <dt>Epochs</dt><dd id="stat-epochs">–</dd>
-          <dt>Success</dt><dd id="success">–</dd>
-          <dt>Avg Return</dt><dd id="average">–</dd>
-          <dt>Best Return</dt><dd id="best">–</dd>
-          <dt>Path</dt><dd id="path">–</dd>
-          <dt>Seconds</dt><dd id="seconds">–</dd>
+      <section class="stats" aria-labelledby="stats-heading">
+        <div class="section-line">
+          <h2 id="stats-heading">Run stats</h2>
+          <p id="status" role="status" data-state="idle">Idle</p>
+        </div>
+        <dl class="headline-stats">
+          <div>
+            <dt>Sampled success</dt>
+            <dd id="success">–</dd>
+          </div>
+          <div>
+            <dt>Elapsed</dt>
+            <dd class="elapsed"><span id="seconds">–</span><span class="time-unit"> s</span></dd>
+          </div>
+        </dl>
+        <div class="budget">
+          <div class="budget-heading">
+            <span id="budget-label">Epoch budget</span>
+            <span id="stat-epochs">0 / 120</span>
+          </div>
+          <progress id="progress" class="sr-only" max="120" value="0" aria-labelledby="budget-label"></progress>
+          <div id="budget-ticks" class="budget-ticks" aria-hidden="true"></div>
+        </div>
+        <dl class="detail-stats">
+          <dt>Avg. return</dt><dd id="average">–</dd>
+          <dt>Best return</dt><dd id="best">–</dd>
+          <dt>Route / shortest</dt><dd id="path">–</dd>
         </dl>
       </section>
     </div>

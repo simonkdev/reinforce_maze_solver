@@ -2,13 +2,14 @@ import './editor.css';
 import { MAZE_SIZE as N } from './maze.js';
 import { defaultMaze, edge, paint, randomMaze, seeded } from './editor-model.js';
 import {
-  clearBoardMotion, clearProgressMotion, clearRouteMotion, clearTrainingTrace,
-  paintFeedback, progressFeedback, refreshFeedback, revealRoute, showTrainingTrace, solvedFeedback,
+  clearBoardMotion, clearRouteMotion, clearTrainingTrace,
+  paintFeedback, refreshFeedback, revealRoute, showTrainingTrace, solvedFeedback,
 } from './editor-motion.js';
+import { createRunStats } from './run-stats.js';
 
 const byId = (id) => document.getElementById(id);
-const form = byId('tools'), board = byId('board'), progress = byId('progress'), status = byId('status');
-const outputs = Object.fromEntries(['stat-epochs', 'success', 'average', 'best', 'path', 'seconds'].map((id) => [id, byId(id)]));
+const form = byId('tools'), board = byId('board');
+const runStats = createRunStats(document.querySelector('.stats'));
 const controls = ['reset', 'random', 'train', 'brushes', 'options'].map(byId);
 const stop = byId('stop');
 const options = Object.fromEntries(['epochs', 'batch', 'limit', 'seed'].map((id) => [id, byId(id)]));
@@ -47,23 +48,13 @@ function setBusy(busy) {
   stop.disabled = !busy;
   board.setAttribute('aria-disabled', String(busy));
 }
-function resetStats() {
-  clearProgressMotion();
-  progress.value = 0;
-  for (const field of Object.values(outputs)) field.textContent = '–';
-  status.textContent = 'Idle';
+function currentEpochLimit() {
+  return options.epochs.validity.valid ? options.epochs.valueAsNumber : 120;
 }
-function stats(metrics, epochs, steps, shortest, seconds, solved) {
-  outputs['stat-epochs'].textContent = String(epochs);
-  outputs.success.textContent = `${Math.round(metrics.success_rate * 100)}%`;
-  outputs.average.textContent = metrics.avg_return.toFixed(3);
-  outputs.best.textContent = metrics.best_return.toFixed(3);
-  outputs.path.textContent = `${solved ? '' : '>'}${steps}/${shortest}`;
-  outputs.seconds.textContent = seconds.toFixed(2);
-}
+function resetStats() { runStats.reset(currentEpochLimit()); }
 function renderProgress(row) {
-  progressFeedback(progress, 100 * (row.epoch + 1) / row.total_epochs);
-  stats(row, row.epoch + 1, row.path_steps, row.shortest_path, row.seconds, row.path_success);
+  runStats.budget(row.epoch + 1, row.total_epochs);
+  runStats.update(row, row.path_steps, row.shortest_path, row.path_success);
   const trace = new Set(row.sampledPath.map((index) => cells[index]).filter((cell) => cell.dataset.value === '0'));
   showTrainingTrace(board, trace);
 }
@@ -88,11 +79,12 @@ function stopRun(label) {
   clearTimeout(run.timer);
   clearTimeout(run.progressTimer);
   clearTrainingTrace();
-  clearProgressMotion(true);
+  runStats.settleBudget();
+  runStats.stopClock();
   run.worker.terminate();
   run = null;
   setBusy(false);
-  status.textContent = label;
+  runStats.setStatus(label);
   if (returnFocus) byId('train').focus();
 }
 
@@ -103,17 +95,18 @@ form.addEventListener('submit', (event) => {
   path.clear();
   renderBoard();
   resetStats();
-  status.textContent = 'Training';
+  runStats.setStatus('Training');
   const id = ++nextId;
   let worker;
   try {
     worker = new Worker(new URL('./train-worker.js', import.meta.url), { type: 'module' });
   } catch {
-    status.textContent = 'Could not start training';
+    runStats.setStatus('Could not start training');
     return;
   }
-  run = { id, worker, timer: setTimeout(() => stopRun('Time limit reached'), RUN_TIMEOUT_MS) };
+  run = { id, worker, epochLimit: currentEpochLimit(), timer: setTimeout(() => stopRun('Time limit reached'), RUN_TIMEOUT_MS) };
   setBusy(true);
+  runStats.startClock();
   stop.focus({ preventScroll: true });
   worker.onerror = () => { if (run?.id === id) stopRun('Could not start training'); };
   worker.onmessage = ({ data }) => {
@@ -123,13 +116,12 @@ form.addEventListener('submit', (event) => {
     } else if (data.type === 'complete') {
       const result = data.result;
       path = new Set(result.greedy.path.map(([r, c]) => r * N + c));
-      clearProgressMotion();
-      progress.value = 100;
-      stats(result.final_eval, result.epochs_run, result.greedy.steps, result.shortest_path, result.seconds, result.greedy.success);
+      runStats.budget(result.epochs_run, run.epochLimit, true);
+      runStats.update(result.final_eval, result.greedy.steps, result.shortest_path, result.greedy.success);
       renderBoard();
       if (result.greedy.success) revealRoute([...path].map((index) => cells[index]).filter((cell) => cell.dataset.value === '0'));
       stopRun(result.greedy.success ? 'Solved' : 'Stopped');
-      if (result.greedy.success) solvedFeedback(status);
+      if (result.greedy.success) solvedFeedback(runStats.status);
     } else if (data.type === 'error') stopRun(data.message);
     else if (data.type === 'cancelled') stopRun('Stopped');
   };
@@ -164,17 +156,17 @@ byId('random').addEventListener('click', () => {
 });
 
 function selectedBrush() { return Number(new FormData(form).get('brush')); }
-function draw(index, brush) {
+function draw(index, brush, delay = 0) {
   if (run || index < 0 || index >= cells.length) return;
   const row = Math.floor(index / N), col = index % N;
   const previous = maze[row][col];
   const message = paint(maze, row, col, brush);
-  if (message) { status.textContent = message; return; }
+  if (message) { runStats.setStatus(message); return; }
   clearRouteMotion();
   path.clear();
   resetStats();
   renderBoard();
-  if (previous !== brush) paintFeedback(cells[index]);
+  if (previous !== brush) paintFeedback(cells[index], delay);
 }
 function pointerCell(event) {
   const rect = board.getBoundingClientRect();
@@ -201,7 +193,7 @@ board.addEventListener('pointermove', (event) => {
   const [r1, c1] = [Math.floor(index / N), index % N];
   const steps = Math.max(Math.abs(r1 - r0), Math.abs(c1 - c0));
   if (pointer.brush >= 2) { draw(index, pointer.brush); return; }
-  for (let i = 1; i <= steps; i++) draw(Math.round(r0 + (r1 - r0) * i / steps) * N + Math.round(c0 + (c1 - c0) * i / steps), pointer.brush);
+  for (let i = 1; i <= steps; i++) draw(Math.round(r0 + (r1 - r0) * i / steps) * N + Math.round(c0 + (c1 - c0) * i / steps), pointer.brush, Math.min(95, (i - 1) * 14));
 });
 for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
   board.addEventListener(type, (event) => { if (pointer?.id === event.pointerId) pointer = null; });
@@ -219,3 +211,7 @@ board.addEventListener('keydown', (event) => {
   setFocus(limit(Math.floor(index / N) + delta[0]) * N + limit(index % N + delta[1]));
 });
 renderBoard();
+options.epochs.addEventListener('input', () => {
+  if (!run && runStats.status.dataset.state === 'idle') runStats.budget(0, currentEpochLimit(), true);
+});
+resetStats();
