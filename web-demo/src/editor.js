@@ -1,6 +1,7 @@
 import './editor.css';
 import { MAZE_SIZE as N } from './maze.js';
 import { defaultMaze, edge, paint, randomMaze, seeded } from './editor-model.js';
+import { clearBoardMotion, clearRouteMotion, paintFeedback, revealRoute } from './editor-motion.js';
 
 const byId = (id) => document.getElementById(id);
 const form = byId('tools'), board = byId('board'), progress = byId('progress'), status = byId('status');
@@ -69,6 +70,7 @@ function stopRun(label) {
 form.addEventListener('submit', (event) => {
   event.preventDefault();
   if (run || !form.reportValidity()) return;
+  clearBoardMotion();
   path.clear();
   renderBoard();
   resetStats();
@@ -97,6 +99,7 @@ form.addEventListener('submit', (event) => {
       progress.value = 100;
       stats(result.final_eval, result.epochs_run, result.greedy.steps, result.shortest_path, result.seconds, result.greedy.success);
       renderBoard();
+      if (result.greedy.success) revealRoute([...path].map((index) => cells[index]).filter((cell) => cell.dataset.value === '0'));
       stopRun(result.greedy.success ? 'Solved' : 'Stopped');
     } else if (data.type === 'error') stopRun(data.message);
     else if (data.type === 'cancelled') stopRun('Stopped');
@@ -113,7 +116,7 @@ form.addEventListener('submit', (event) => {
 });
 stop.addEventListener('click', () => stopRun('Stopped'));
 
-function replaceBoard(value) { maze = value; path.clear(); resetStats(); renderBoard(); }
+function replaceBoard(value) { clearBoardMotion(); maze = value; path.clear(); resetStats(); renderBoard(); }
 byId('reset').addEventListener('click', () => replaceBoard(defaultMaze()));
 byId('random').addEventListener('click', () => {
   if (!options.seed.reportValidity()) return;
@@ -123,11 +126,15 @@ byId('random').addEventListener('click', () => {
 function selectedBrush() { return Number(new FormData(form).get('brush')); }
 function draw(index, brush) {
   if (run || index < 0 || index >= cells.length) return;
-  const message = paint(maze, Math.floor(index / N), index % N, brush);
+  const row = Math.floor(index / N), col = index % N;
+  const previous = maze[row][col];
+  const message = paint(maze, row, col, brush);
   if (message) { status.textContent = message; return; }
+  clearRouteMotion();
   path.clear();
   resetStats();
   renderBoard();
+  if (previous !== brush) paintFeedback(cells[index]);
 }
 function pointerCell(event) {
   const rect = board.getBoundingClientRect();

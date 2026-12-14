@@ -32,7 +32,12 @@ input[type=radio] { margin: 0; accent-color: var(--path); }
 .cell[data-value="1"] { background: var(--muted); }
 .cell[data-value="2"] { background: var(--start); }
 .cell[data-value="3"] { background: var(--end); }
-.cell[data-path]::after { content: ""; position: absolute; inset: 20%; border: 2px solid var(--path); pointer-events: none; }
+.cell::before { content: ""; position: absolute; inset: 0; background: var(--path); opacity: var(--paint-highlight, 0); pointer-events: none; }
+.cell[data-path]::after { content: ""; position: absolute; inset: 20%; border: 2px solid var(--path); opacity: var(--route-opacity, 1); transform: scale(var(--route-scale, 1)); pointer-events: none; }
+@media (prefers-reduced-motion: reduce) {
+  .cell::before { opacity: 0; }
+  .cell[data-path]::after { opacity: 1; transform: none; }
+}
 .cell:is([data-value="2"], [data-value="3"])[data-path]::after { display: none; }
 .board[aria-disabled=true] .cell { cursor: default; }
 .cell:focus-visible { z-index: 1; outline: 2px solid var(--path); outline-offset: -2px; }

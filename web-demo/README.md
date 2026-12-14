@@ -22,4 +22,4 @@ For the browser worker smoke test, run `npm run build:browser-test` and serve `d
 
 ## Editor and animation
 
-Build locally with `npm run build` or run `npm run dev`. The rendering layer is separate from the maze model and worker. If added later, Anime.js should target UI elements only, be bundled from npm, and honour reduced motion. It is not currently installed.
+Build locally with `npm run build` or run `npm run dev`. The rendering layer is separate from the maze model and worker. Anime.js is bundled from npm and only drives the short brush highlight and solved-route reveal in `editor-motion.js`. Motion honors the browser’s reduced-motion preference. The worker and solver don’t import it.
