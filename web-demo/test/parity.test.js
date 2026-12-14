@@ -35,6 +35,9 @@ for (const scene of fixture.cases) {
       epochs: o.epochs, samplingQuantity: o.sampling_quantity,
       episodeLimit: o.episode_limit, evalEpisodes: o.eval_episodes,
       initialLogits: scene.initialLogits, random: rng(scene.seed),
+      onProgress: ({ epoch, sampledPath }) => {
+        assert.deepEqual(sampledPath, scene.debug[epoch].episodes.at(-1).steps.map(({ next }) => next));
+      },
       onDebug: (actual) => {
         const expected = scene.debug[count++];
         assert.deepEqual(actual.episodes, expected.episodes);

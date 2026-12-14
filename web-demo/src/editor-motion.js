@@ -66,8 +66,96 @@ export function revealRoute(cells) {
 export function clearBoardMotion() {
   clearRouteMotion();
   for (const cell of paintAnimations.keys()) finishPaint(cell, true);
+  clearEffect(activeRefresh);
+  clearEffect(activeWin);
+  activeRefresh = activeWin = undefined;
+  clearTrainingTrace();
+}
+
+let activeRefresh, activeTrace, activeWin, activeProgress;
+const BOARD_GLOW = '--board-glow';
+const TRACE_GLOW = '--trace-glow';
+const SOLVED_GLOW = '--solved-glow';
+
+function clearEffect(effect, cancel = true) {
+  if (!effect) return;
+  if (cancel) effect.animation.cancel();
+  for (const cell of effect.targets) cell.style.removeProperty(effect.property);
+}
+
+export function refreshFeedback(cells) {
+  clearEffect(activeRefresh);
+  activeRefresh = undefined;
+  if (reducedMotion.matches || !cells.length) return;
+  const effect = { property: BOARD_GLOW, targets: cells };
+  const interval = Math.min(20, 145 / Math.max(1, cells.length - 1));
+  effect.animation = animate(cells, {
+    [BOARD_GLOW]: { from: 0.32, to: 0 },
+    delay: (_cell, index) => index * interval,
+    duration: 155,
+    ease: 'outQuad',
+    onComplete: () => { if (activeRefresh === effect) { clearEffect(effect, false); activeRefresh = undefined; } },
+  });
+  activeRefresh = effect;
+}
+
+export function showTrainingTrace(board, cells) {
+  const previous = activeTrace?.cells;
+  if (reducedMotion.matches) return;
+  if (previous?.size === cells.size && [...cells].every((cell) => previous.has(cell))) return;
+  activeTrace?.animation.cancel();
+  const drawn = { board, cells };
+  for (const cell of previous ?? []) if (!cells.has(cell)) cell.removeAttribute('data-training-trace');
+  for (const cell of cells) if (!previous?.has(cell)) cell.setAttribute('data-training-trace', '');
+  drawn.animation = animate(board, { [TRACE_GLOW]: { from: 0.21, to: 0.45 }, duration: 105, ease: 'outQuad' });
+  activeTrace = drawn;
+}
+
+export function clearTrainingTrace() {
+  if (!activeTrace) return;
+  activeTrace.animation.cancel();
+  activeTrace.board.style.removeProperty(TRACE_GLOW);
+  for (const cell of activeTrace.cells) cell.removeAttribute('data-training-trace');
+  activeTrace = undefined;
+}
+
+export function solvedFeedback(status) {
+  clearEffect(activeWin);
+  activeWin = undefined;
+  if (reducedMotion.matches) return;
+  const effect = { property: SOLVED_GLOW, targets: [status] };
+  effect.animation = animate(status, {
+    [SOLVED_GLOW]: { from: 0.24, to: 0 },
+    duration: 490,
+    ease: 'outQuad',
+    onComplete: () => { if (activeWin === effect) { clearEffect(effect, false); activeWin = undefined; } },
+  });
+  activeWin = effect;
+}
+
+export function clearProgressMotion(finish = false) {
+  if (!activeProgress) return;
+  const { animation, progress, target } = activeProgress;
+  activeProgress = undefined;
+  animation.cancel();
+  if (finish) progress.value = target;
+}
+
+export function progressFeedback(progress, target) {
+  clearProgressMotion();
+  if (reducedMotion.matches) { progress.value = target; return; }
+  const state = { value: progress.value };
+  const effect = { progress, target };
+  effect.animation = animate(state, {
+    value: target,
+    duration: 122,
+    ease: 'outQuad',
+    onUpdate: () => { progress.value = state.value; },
+    onComplete: () => { if (activeProgress === effect) { progress.value = target; activeProgress = undefined; } },
+  });
+  activeProgress = effect;
 }
 
 reducedMotion.addEventListener('change', ({ matches }) => {
-  if (matches) clearBoardMotion();
+  if (matches) { clearBoardMotion(); clearProgressMotion(true); }
 });

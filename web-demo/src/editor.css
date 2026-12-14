@@ -32,11 +32,15 @@ input[type=radio] { margin: 0; accent-color: var(--path); }
 .cell[data-value="1"] { background: var(--muted); }
 .cell[data-value="2"] { background: var(--start); }
 .cell[data-value="3"] { background: var(--end); }
-.cell::before { content: ""; position: absolute; inset: 0; background: var(--path); opacity: var(--paint-highlight, 0); pointer-events: none; }
+.cell::before { content: ""; position: absolute; inset: 0; background: var(--path); opacity: max(var(--paint-highlight, 0), var(--board-glow, 0)); pointer-events: none; }
 .cell[data-path]::after { content: ""; position: absolute; inset: 20%; border: 2px solid var(--path); opacity: var(--route-opacity, 1); transform: scale(var(--route-scale, 1)); pointer-events: none; }
+.cell[data-training-trace]:not([data-path])::after { content: ""; position: absolute; inset: 36%; border-radius: 50%; background: var(--path); opacity: var(--trace-glow, 0); pointer-events: none; }
+#status { background: rgb(163 190 140 / var(--solved-glow, 0)); }
 @media (prefers-reduced-motion: reduce) {
   .cell::before { opacity: 0; }
   .cell[data-path]::after { opacity: 1; transform: none; }
+  .cell[data-training-trace]:not([data-path])::after { opacity: 0; }
+  #status { background: transparent; }
 }
 .cell:is([data-value="2"], [data-value="3"])[data-path]::after { display: none; }
 .board[aria-disabled=true] .cell { cursor: default; }

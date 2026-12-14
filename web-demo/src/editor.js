@@ -1,7 +1,10 @@
 import './editor.css';
 import { MAZE_SIZE as N } from './maze.js';
 import { defaultMaze, edge, paint, randomMaze, seeded } from './editor-model.js';
-import { clearBoardMotion, clearRouteMotion, paintFeedback, revealRoute } from './editor-motion.js';
+import {
+  clearBoardMotion, clearProgressMotion, clearRouteMotion, clearTrainingTrace,
+  paintFeedback, progressFeedback, refreshFeedback, revealRoute, showTrainingTrace, solvedFeedback,
+} from './editor-motion.js';
 
 const byId = (id) => document.getElementById(id);
 const form = byId('tools'), board = byId('board'), progress = byId('progress'), status = byId('status');
@@ -11,6 +14,7 @@ const stop = byId('stop');
 const options = Object.fromEntries(['epochs', 'batch', 'limit', 'seed'].map((id) => [id, byId(id)]));
 const cellNames = ['Open', 'Wall', 'Start', 'End'];
 const RUN_TIMEOUT_MS = 45000;
+const PROGRESS_INTERVAL_MS = 145;
 let maze = defaultMaze(), path = new Set(), run, nextId = 0, pointer = null, focusIndex = 0;
 
 const cells = Array.from({ length: N * N }, (_, index) => {
@@ -44,6 +48,7 @@ function setBusy(busy) {
   board.setAttribute('aria-disabled', String(busy));
 }
 function resetStats() {
+  clearProgressMotion();
   progress.value = 0;
   for (const field of Object.values(outputs)) field.textContent = '–';
   status.textContent = 'Idle';
@@ -56,10 +61,34 @@ function stats(metrics, epochs, steps, shortest, seconds, solved) {
   outputs.path.textContent = `${solved ? '' : '>'}${steps}/${shortest}`;
   outputs.seconds.textContent = seconds.toFixed(2);
 }
+function renderProgress(row) {
+  progressFeedback(progress, 100 * (row.epoch + 1) / row.total_epochs);
+  stats(row, row.epoch + 1, row.path_steps, row.shortest_path, row.seconds, row.path_success);
+  const trace = new Set(row.sampledPath.map((index) => cells[index]).filter((cell) => cell.dataset.value === '0'));
+  showTrainingTrace(board, trace);
+}
+
+function queueProgress(active, row) {
+  active.nextProgress = row;
+  if (active.progressTimer !== undefined) return;
+  const render = () => {
+    active.progressTimer = undefined;
+    if (run !== active) return;
+    active.lastProgressAt = performance.now();
+    renderProgress(active.nextProgress);
+  };
+  const wait = PROGRESS_INTERVAL_MS - (performance.now() - (active.lastProgressAt ?? -Infinity));
+  if (wait <= 0) render();
+  else active.progressTimer = setTimeout(render, wait);
+}
+
 function stopRun(label) {
   if (!run) return;
   const returnFocus = document.activeElement === stop;
   clearTimeout(run.timer);
+  clearTimeout(run.progressTimer);
+  clearTrainingTrace();
+  clearProgressMotion(true);
   run.worker.terminate();
   run = null;
   setBusy(false);
@@ -90,17 +119,17 @@ form.addEventListener('submit', (event) => {
   worker.onmessage = ({ data }) => {
     if (run?.id !== id || data.id !== id) return;
     if (data.type === 'progress') {
-      const row = data.progress;
-      progress.value = 100 * (row.epoch + 1) / row.total_epochs;
-      stats(row, row.epoch + 1, row.path_steps, row.shortest_path, row.seconds, row.path_success);
+      queueProgress(run, data.progress);
     } else if (data.type === 'complete') {
       const result = data.result;
       path = new Set(result.greedy.path.map(([r, c]) => r * N + c));
+      clearProgressMotion();
       progress.value = 100;
       stats(result.final_eval, result.epochs_run, result.greedy.steps, result.shortest_path, result.seconds, result.greedy.success);
       renderBoard();
       if (result.greedy.success) revealRoute([...path].map((index) => cells[index]).filter((cell) => cell.dataset.value === '0'));
       stopRun(result.greedy.success ? 'Solved' : 'Stopped');
+      if (result.greedy.success) solvedFeedback(status);
     } else if (data.type === 'error') stopRun(data.message);
     else if (data.type === 'cancelled') stopRun('Stopped');
   };
@@ -116,7 +145,18 @@ form.addEventListener('submit', (event) => {
 });
 stop.addEventListener('click', () => stopRun('Stopped'));
 
-function replaceBoard(value) { clearBoardMotion(); maze = value; path.clear(); resetStats(); renderBoard(); }
+function replaceBoard(value) {
+  const changed = cells.filter((_cell, index) => {
+    const row = Math.floor(index / N), col = index % N;
+    return maze[row][col] !== value[row][col];
+  });
+  clearBoardMotion();
+  maze = value;
+  path.clear();
+  resetStats();
+  renderBoard();
+  refreshFeedback(changed);
+}
 byId('reset').addEventListener('click', () => replaceBoard(defaultMaze()));
 byId('random').addEventListener('click', () => {
   if (!options.seed.reportValidity()) return;

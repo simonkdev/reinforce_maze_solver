@@ -109,7 +109,11 @@ export async function trainMaze(input, options = {}) {
       };
       history.push(row);
       onDebug?.({ ...trainingBatch, ...diagnostics, probabilities: Array.from(p), episodes, greedy: path });
-      onProgress?.({ ...row, total_epochs: epochs });
+      onProgress?.({
+        ...row,
+        total_epochs: epochs,
+        sampledPath: episodes.at(-1).steps.map(({ next }) => next),
+      });
       if (stats.success_rate >= 1) break;
       // Allows the host to cancel between bounded epochs; the UI can additionally terminate the worker.
       await new Promise((resolve) => setTimeout(resolve, 0));
