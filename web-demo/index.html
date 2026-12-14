@@ -47,6 +47,7 @@
           <h2 id="stats-heading">Run stats</h2>
           <p id="status" role="status" data-state="idle">Idle</p>
         </div>
+        <p id="outcome-note" class="outcome-note" hidden></p>
         <dl class="headline-stats">
           <div>
             <dt>Sampled success</dt>
@@ -72,7 +73,7 @@
         </dl>
         <figure class="return-chart" id="return-chart" aria-labelledby="return-heading">
           <h3 id="return-heading">Return by epoch</h3>
-          <p class="return-note">Average reward per episode</p>
+          <p class="return-note">Training average per episode</p>
           <div class="return-plot">
             <svg viewBox="0 0 280 131" role="img" aria-labelledby="return-heading return-description" focusable="false">
               <desc id="return-description">No training data yet.</desc>

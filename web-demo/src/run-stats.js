@@ -7,6 +7,7 @@ export function createRunStats(root) {
   const fields = Object.fromEntries(['success', 'seconds', 'average', 'best', 'path', 'stat-epochs'].map((id) => [id, byId(id)]));
   const progress = byId('progress');
   const status = byId('status');
+  const outcome = byId('outcome-note');
   const ticks = Array.from({ length: TICK_COUNT }, () => {
     const track = document.createElement('span'), fill = document.createElement('span');
     track.className = 'budget-tick';
@@ -22,9 +23,13 @@ export function createRunStats(root) {
       fill.style.transform = `scaleX(${fraction})`;
     });
   };
-  function setStatus(label) {
+  function setStatus(label, note = '') {
     status.textContent = label;
     status.dataset.state = ({ Idle: 'idle', Training: 'training', Solved: 'solved', Stopped: 'stopped' })[label] ?? 'notice';
+    outcome.textContent = note;
+    outcome.hidden = !note;
+    if (note) status.setAttribute('aria-describedby', outcome.id);
+    else status.removeAttribute('aria-describedby');
   }
   function budget(epochs, limit, immediate = false) {
     progress.max = limit;

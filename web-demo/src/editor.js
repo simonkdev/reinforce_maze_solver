@@ -75,7 +75,7 @@ function queueProgress(active, row) {
   else active.progressTimer = setTimeout(render, wait);
 }
 
-function stopRun(label, history) {
+function stopRun(label, history, note) {
   if (!run) return;
   const returnFocus = document.activeElement === stop;
   clearTimeout(run.timer);
@@ -87,7 +87,7 @@ function stopRun(label, history) {
   run.worker.terminate();
   run = null;
   setBusy(false);
-  runStats.setStatus(label);
+  runStats.setStatus(label, note);
   if (returnFocus) byId('train').focus();
 }
 
@@ -124,7 +124,10 @@ form.addEventListener('submit', (event) => {
       runStats.update(result.final_eval, result.greedy.steps, result.shortest_path, result.greedy.success);
       renderBoard();
       if (result.greedy.success) revealRoute([...path].map((index) => cells[index]).filter((cell) => cell.dataset.value === '0'));
-      stopRun(result.greedy.success ? 'Solved' : 'Stopped', result.history);
+      const note = result.greedy.success ? '' : result.final_eval.success_rate > 0
+        ? 'Sampled attempts reached the exit, but the final route didn’t.'
+        : 'The final route didn’t reach the exit.';
+      stopRun(result.greedy.success ? 'Solved' : 'Route incomplete', result.history, note);
       if (result.greedy.success) solvedFeedback(runStats.status);
     } else if (data.type === 'error') stopRun(data.message);
     else if (data.type === 'cancelled') stopRun('Stopped');
