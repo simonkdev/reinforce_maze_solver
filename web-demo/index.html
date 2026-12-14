@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>REINFORCE Maze Lab</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+</head>
+<body>
+  <main class="lab" aria-labelledby="title">
+    <h1 id="title">REINFORCE Maze Lab</h1>
+    <div class="workspace">
+      <form class="tools" id="tools">
+        <fieldset id="brushes">
+          <legend>Brushes</legend>
+          <label><input type="radio" name="brush" value="1" checked> Wall</label>
+          <label><input type="radio" name="brush" value="2"> Start</label>
+          <label><input type="radio" name="brush" value="3"> End</label>
+          <label><input type="radio" name="brush" value="0"> Erase</label>
+        </fieldset>
+        <fieldset id="options" class="options" aria-label="Training settings">
+          <label for="epochs">Epochs</label><input id="epochs" type="number" min="1" max="120" value="120" required>
+          <label for="batch">Batch</label><input id="batch" type="number" min="1" max="64" value="64" required>
+          <label for="limit">Limit</label><input id="limit" type="number" min="1" max="100" value="100" required>
+          <label for="seed">Seed</label><input id="seed" type="number" min="0" max="4294967295" step="1" aria-label="Seed (optional)">
+        </fieldset>
+        <div class="controls">
+          <button type="button" id="reset">Reset Maze</button>
+          <button type="button" id="random">Random Maze</button>
+          <button type="submit" id="train">Train</button>
+          <button type="button" id="stop" disabled>Stop</button>
+        </div>
+      </form>
+      <section class="board-wrap" aria-label="Maze editor">
+        <div class="board" id="board" role="group" aria-label="14 by 14 maze" aria-describedby="board-help"></div>
+        <p id="board-help" class="sr-only">Select a brush and paint. With a keyboard, use the arrows to move and Enter or Space to paint. Start and End go on the border.</p>
+      </section>
+      <section class="stats" aria-label="Training results">
+        <progress id="progress" max="100" value="0" aria-label="Training progress"></progress>
+        <dl>
+          <dt>Status</dt><dd id="status" role="status">Idle</dd>
+          <dt>Epochs</dt><dd id="stat-epochs">–</dd>
+          <dt>Success</dt><dd id="success">–</dd>
+          <dt>Avg Return</dt><dd id="average">–</dd>
+          <dt>Best Return</dt><dd id="best">–</dd>
+          <dt>Path</dt><dd id="path">–</dd>
+          <dt>Seconds</dt><dd id="seconds">–</dd>
+        </dl>
+      </section>
+    </div>
+  </main>
+  <script type="module" src="/src/editor.js"></script>
+</body>
+</html>

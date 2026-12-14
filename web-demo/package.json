@@ -6,8 +6,9 @@
   "scripts": {
     "test": "node --test test/*.test.js",
     "build": "vite build",
-    "pretest": "npm run build",
-    "build:browser-test": "vite build --config test/browser/vite.config.js"
+    "pretest": "vite build --config test/vite.trainer.config.js",
+    "build:browser-test": "vite build --config test/browser/vite.config.js",
+    "dev": "vite"
   },
   "dependencies": {
     "@tensorflow/tfjs-backend-cpu": "4.22.0",

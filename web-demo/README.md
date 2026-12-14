@@ -1,6 +1,6 @@
-# Stage 1: browser maze trainer
+# REINFORCE Maze Lab web demo
 
-A TensorFlow.js CPU port of the existing desktop REINFORCE trainer. Stage 1 contains the trainer and worker only; the browser fixture is a test harness, not a maze editor or a deployment.
+A TensorFlow.js CPU port of the existing desktop REINFORCE trainer. The web editor mirrors the desktop Tkinter layout, palette, tools and status labels. Run `npm ci` and `npm run dev` (see below). The separate browser fixture is a test harness, not the editor.
 
 - The board is exactly 14 × 14 visible cells, including the border. Wall/start/end semantics match the desktop editor.
 - The algorithm, reward shaping, hyperparameters, evaluation and early-stop condition are unchanged. The policy is a table with four action logits per cell. Adam uses the Keras epsilon placement, not the stock TensorFlow.js optimizer's placement.
@@ -20,6 +20,6 @@ gzip -n -9 -c /tmp/maze-python-reference.json > test/python-reference.json.gz
 
 For the browser worker smoke test, run `npm run build:browser-test` and serve `dist/browser` at a local HTTP root. It trains and solves a 13-step corridor, rejects an unreachable maze, and cancels an active run. For CSP testing, use `default-src 'none'; script-src 'self'; worker-src 'self'; connect-src 'none'` on both HTML and worker responses.
 
-## UI follow-on
+## Editor and animation
 
-Use the Tkinter layout, palette, tools and status labels as the reference. Keep browser UI rendering separate from the worker adapter. Small future animations can target DOM elements from a separate UI module, so they don't change maze state or training. Anime.js is deliberately not installed in Stage 1.
+Build locally with `npm run build` or run `npm run dev`. The rendering layer is separate from the maze model and worker. If added later, Anime.js should target UI elements only, be bundled from npm, and honour reduced motion. It is not currently installed.
